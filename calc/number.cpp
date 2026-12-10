@@ -30,7 +30,7 @@ Number Number::parse(std::string_view s) {
     throw ParseError("TODO(成员C): Number::parse() 尚未实现", 0);
 }
 
-bool Number::isInt() const { return isInt_; }
+bool Number::isInt() const { if() return isInt_; }
 
 bool Number::isZero() const {
     throw EvalError("TODO(成员C): Number::isZero() 尚未实现", -1);

@@ -7,19 +7,13 @@
 // 【约定】Number::parse 收到的原文形如 "42" / "-3.5" / "4i" / "i"，
 //         格式非法时抛 ParseError。
 
-#include <string>
-#include <string_view>
-
-namespace calc {
+namespace Num {
 
 class Number {
 public:
     Number() = default;
 
     static Number fromInt(long long v);
-
-    // 解析词法给出的原文
-    static Number parse(std::string_view s);
 
     bool   isInt()  const;      // 是否处于整数模式
     bool   isZero() const;
@@ -28,7 +22,7 @@ public:
 
     // 结果转字符串。输出格式由 C 决定，但要求：
     //   虚部为 0 时不出现虚部；整数结果不出现小数点后的 0；不能出现 "3+-2i" 这种形式
-    std::string toString() const;
+    char* toString() const;
 
     // 四则运算。除数为 0、整数溢出都要抛 EvalError。
     Number operator+(const Number& rhs) const;
