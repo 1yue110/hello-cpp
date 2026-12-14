@@ -19,6 +19,7 @@ namespace token {
 
 enum class tokentype {
     NUM,      // 数值原子
+    IMAG,     // 虚数单位 i
     OP,       // 运算符
     LPAREN,   // (
     RPAREN,   // )
