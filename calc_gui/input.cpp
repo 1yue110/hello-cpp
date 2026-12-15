@@ -10,6 +10,7 @@
 #include "input.h"
 
 #include "error.h"
+#include <cstdio>
 
 namespace calc {
 namespace input {
@@ -25,6 +26,28 @@ const char* stripUtf8Bom(const char* src, int* len) {
         *len -= 3;
     }
     return src;
+}
+
+int fromConsole(char* out, int cap) {
+    if (!out || cap <= 0) return 0;
+    out[0] = '\0';
+    if (!std::fgets(out, cap, stdin)) return -1;
+    int n = 0;
+    while (out[n] != '\0') ++n;
+    if (n > 0 && out[n - 1] != '\n') {
+        int ch;
+        while ((ch = std::getchar()) != '\n' && ch != EOF) {}
+    }
+    while (n > 0 && (out[n - 1] == '\n' || out[n - 1] == '\r')) {
+        out[--n] = '\0';
+    }
+    int len = n;
+    const char* p = stripUtf8Bom(out, &len);
+    if (p != out) {
+        for (int i = 0; i < len; ++i) out[i] = p[i];
+        out[len] = '\0';
+    }
+    return len;
 }
 
 int fromFile(const char* path, int lineNo, char* out, int cap) {

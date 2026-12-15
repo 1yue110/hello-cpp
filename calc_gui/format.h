@@ -1,5 +1,5 @@
 #pragma once
-// 用户可见文案 —— 成员 C 负责。GUI 版写入调用方缓冲区。
+// 用户可见文案 —— 成员 C 负责。写入调用方缓冲区。
 
 #include "error.h"
 #include "number.h"
