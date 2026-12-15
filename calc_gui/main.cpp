@@ -1,10 +1,8 @@
-// 总装 / 图形界面 —— 成员 A 负责。
+// 总装 / 主程序 —— 成员 A 负责。
 //
-// 最小 Win32 GUI：输入框 + 计算/清空 + 随机/文件读取 + 结果/树形显示区。
-// 核心不依赖界面；按钮回调把界面文本转成 UTF-8 缓冲区后调用核心。
-//
-// TODO(成员A): 完善界面（例如树形画图、错误位置高亮），
-//   但注意保持：三种输入入口、统一错误出口、不崩溃。
+// 控制台版入口：三种输入（手动 / 文件 / 随机）+ 统一错误出口 + 结果/树形显示。
+// 核心不依赖界面；所有错误在 evaluate() 中统一 catch 后交给 reportError()。
+// 本文件不引入 STL：
 
 #include "console.h"
 #include "error.h"
@@ -15,186 +13,137 @@
 #include "number.h"
 #include "token.h"
 
-enum {
-    ID_INPUT = 101,
-    ID_FILEPATH = 102,
-    ID_READ = 103,
-    ID_RANDOM = 104,
-    ID_CALC = 105,
-    ID_CLEAR = 106,
-    ID_OUTPUT = 107
-};
+#include <cstdio>
 
-HWND g_input = nullptr;
-HWND g_path = nullptr;
-HWND g_output = nullptr;
-
-static HWND createControl(const wchar_t* cls, const wchar_t* text,
-                          DWORD style, int x, int y, int w, int h,
-                          HWND parent, int id) {
-    return CreateWindowExW(0, cls, text, style | WS_CHILD | WS_VISIBLE,
-                           x, y, w, h, parent,
-                           reinterpret_cast<HMENU>(static_cast<UINT_PTR>(id)),
-                           GetModuleHandleW(nullptr), nullptr);
+static int parseLineNo(const char* s) {
+    int v = 0;
+    bool any = false;
+    while (*s == ' ' || *s == '\t') ++s;
+    while (*s >= '0' && *s <= '9') {
+        v = v * 10 + (*s - '0');
+        any = true;
+        ++s;
+    }
+    return any ? v : 0;
 }
 
-static int getWindowTextUtf8(HWND hwnd, char* out, int cap) {
-    if (!out || cap <= 0) return 0;
-    out[0] = '\0';
-    if (!hwnd) return 0;
-    wchar_t wbuf[512];
-    wbuf[0] = L'\0';
-    GetWindowTextW(hwnd, wbuf, 512);
-    calc::wideToUtf8(wbuf, out, cap);
-    int len = 0;
-    while (out[len] != '\0') ++len;
-    return len;
+static void printPostOrder(const MyTree::ExprTree& tree) {
+    const MyTree::ExprTree::Node* nodes[256];
+    const int count = tree.postOrder(nodes, 256);
+    const int shown = count < 256 ? count : 256;
+    std::printf("后序序列: ");
+    for (int i = 0; i < shown; ++i) {
+        char buf[64];
+        if (nodes[i]->leaf) {
+            nodes[i]->value.toString(buf, static_cast<int>(sizeof(buf)));
+        } else {
+            buf[0] = nodes[i]->op;
+            buf[1] = '\0';
+        }
+        std::printf("%s%s", i > 0 ? " " : "", buf);
+    }
+    std::printf("\n");
 }
 
-static void setUtf8Text(HWND hwnd, const char* text) {
-    if (!hwnd) return;
-    wchar_t wbuf[1024];
-    calc::utf8ToWide(text, wbuf, 1024);
-    SetWindowTextW(hwnd, wbuf);
-}
-
-static void showError(const char* src, int srcLen, const Errors::Error& e) {
-    char msg[512];
-    calc::format::reportError(src, srcLen, e, msg, 512);
-    setUtf8Text(g_output, msg);
-}
-
-static void doCalculate() {
-    char input[256];
-    const int len = getWindowTextUtf8(g_input, input, 256);
+static void evaluate(const char* expr, int len) {
     try {
-        token::Token toks[128];
-        token::tokenize(input, len, toks, 128);
+        token::Token toks[256];
+        token::tokenize(expr, len, toks, 256);
         MyTree::ExprTree tree = MyTree::ExprTree::BuildTree(toks);
         Num::Number value = tree.Calcu();
 
-        char out[1024];
-        int n = calc::format::resultLine(value, out, 1024);
-        if (n < 1023) {
-            out[n++] = '\n';
-            out[n] = '\0';
+        char out[4096];
+        int n = calc::format::resultLine(value, out,
+                                        static_cast<int>(sizeof(out)));
+        if (n > 0) std::printf("%s\n", out);
+
+        printPostOrder(tree);
+
+        n = tree.toIndented(out, static_cast<int>(sizeof(out)));
+        if (n > 0) {
+            std::printf("树形（凹入表）:\n%s\n", out);
         }
-        if (n < 1022) {
-            const int m = tree.toIndented(out + n, 1024 - n);
-            if (m > 0) n += m;
-            out[n] = '\0';
-        }
-        setUtf8Text(g_output, out);
     } catch (const Errors::Error& e) {
-        showError(input, len, e);
+        char msg[512];
+        int n = calc::format::reportError(expr, len, e, msg,
+                                         static_cast<int>(sizeof(msg)));
+        if (n > 0) std::printf("%s\n", msg);
     } catch (...) {
-        setUtf8Text(g_output, "未知错误");
+        std::printf("未知错误\n");
     }
 }
 
-static void doRandom() {
-    char expr[256];
-    try {
-        calc::input::randomExpr(3, 10, expr, 256);
-        setUtf8Text(g_input, expr);
-    } catch (const Errors::Error& e) {
-        showError("", 0, e);
-    } catch (...) {
-        setUtf8Text(g_output, "未知错误");
-    }
-}
+int main() {
+    calc::setupConsole();
 
-static void doReadFile() {
-    char path[256];
-    getWindowTextUtf8(g_path, path, 256);
-    char expr[256];
-    try {
-        calc::input::fromFile(path, 0, expr, 256);
-        setUtf8Text(g_input, expr);
-    } catch (const Errors::Error& e) {
-        showError(path, 0, e);
-    } catch (...) {
-        setUtf8Text(g_output, "未知错误");
-    }
-}
-
-LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    (void)lParam;
-    switch (msg) {
-    case WM_COMMAND:
-        switch (LOWORD(wParam)) {
-        case ID_CALC:
-            doCalculate();
-            return 0;
-        case ID_CLEAR:
-            SetWindowTextW(g_input, L"");
-            SetWindowTextW(g_output, L"");
-            return 0;
-        case ID_RANDOM:
-            doRandom();
-            return 0;
-        case ID_READ:
-            doReadFile();
-            return 0;
-        default:
+    char menu[32];
+    for (;;) {
+        std::printf("\n=== 复数计算器（A题）===\n"
+                    "1. 手动输入\n"
+                    "2. 文件输入\n"
+                    "3. 随机输入\n"
+                    "0. 退出\n"
+                    "请选择: ");
+        if (calc::input::fromConsole(menu, static_cast<int>(sizeof(menu))) < 0) {
             break;
         }
-        break;
-    case WM_DESTROY:
-        PostQuitMessage(0);
-        return 0;
-    default:
-        break;
+        const char choice = menu[0];
+        if (choice == '0') break;
+
+        char expr[256];
+        int len = 0;
+
+        if (choice == '1') {
+            std::printf("请输入表达式: ");
+            len = calc::input::fromConsole(expr, static_cast<int>(sizeof(expr)));
+            if (len < 0) break;
+        } else if (choice == '2') {
+            char path[256];
+            std::printf("请输入文件路径: ");
+            if (calc::input::fromConsole(path, static_cast<int>(sizeof(path))) < 0) {
+                break;
+            }
+            std::printf("请输入行号（从 0 开始，直接回车=0）: ");
+            char lineBuf[32];
+            if (calc::input::fromConsole(lineBuf,
+                                         static_cast<int>(sizeof(lineBuf))) < 0) {
+                break;
+            }
+            const int lineNo = parseLineNo(lineBuf);
+            try {
+                len = calc::input::fromFile(path, lineNo, expr,
+                                            static_cast<int>(sizeof(expr)));
+            } catch (const Errors::Error& e) {
+                char msg[512];
+                calc::format::reportError(path, 0, e, msg,
+                                          static_cast<int>(sizeof(msg)));
+                std::printf("%s\n", msg);
+                continue;
+            } catch (...) {
+                std::printf("未知错误\n");
+                continue;
+            }
+        } else if (choice == '3') {
+            try {
+                len = calc::input::randomExpr(3, 10, expr,
+                                              static_cast<int>(sizeof(expr)));
+            } catch (const Errors::Error& e) {
+                char msg[512];
+                calc::format::reportError("", 0, e, msg,
+                                          static_cast<int>(sizeof(msg)));
+                std::printf("%s\n", msg);
+                continue;
+            } catch (...) {
+                std::printf("未知错误\n");
+                continue;
+            }
+            std::printf("随机表达式: %s\n", expr);
+        } else {
+            std::printf("无效选择\n");
+            continue;
+        }
+
+        evaluate(expr, len);
     }
-    return DefWindowProcW(hwnd, msg, wParam, lParam);
-}
-
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
-    WNDCLASSEXW wc = {};
-    wc.cbSize = sizeof(wc);
-    wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = WndProc;
-    wc.hInstance = hInstance;
-    wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
-    wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
-    wc.lpszClassName = L"CalcGuiWindow";
-    if (!RegisterClassExW(&wc)) return 1;
-
-    HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"复数计算器（A题）",
-                                WS_OVERLAPPEDWINDOW,
-                                CW_USEDEFAULT, CW_USEDEFAULT, 720, 540,
-                                nullptr, nullptr, hInstance, nullptr);
-    if (!hwnd) return 1;
-
-    g_input = createControl(L"EDIT", L"", WS_BORDER | ES_AUTOHSCROLL,
-                            10, 10, 680, 30, hwnd, ID_INPUT);
-    g_path = createControl(L"EDIT", L"", WS_BORDER | ES_AUTOHSCROLL,
-                           10, 50, 470, 30, hwnd, ID_FILEPATH);
-    createControl(L"BUTTON", L"读取文件", BS_PUSHBUTTON,
-                  490, 50, 90, 30, hwnd, ID_READ);
-    createControl(L"BUTTON", L"随机", BS_PUSHBUTTON,
-                  590, 50, 100, 30, hwnd, ID_RANDOM);
-    createControl(L"BUTTON", L"计算", BS_DEFPUSHBUTTON,
-                  10, 90, 110, 34, hwnd, ID_CALC);
-    createControl(L"BUTTON", L"清空", BS_PUSHBUTTON,
-                  130, 90, 90, 34, hwnd, ID_CLEAR);
-    g_output = createControl(L"EDIT", L"",
-                             WS_BORDER | ES_MULTILINE | ES_READONLY |
-                             WS_VSCROLL | ES_AUTOVSCROLL,
-                             10, 134, 680, 350, hwnd, ID_OUTPUT);
-
-    HFONT font = static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
-    SendMessageW(g_input, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
-    SendMessageW(g_path, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
-    SendMessageW(g_output, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
-
-    ShowWindow(hwnd, nCmdShow);
-    UpdateWindow(hwnd);
-
-    MSG msg;
-    while (GetMessageW(&msg, nullptr, 0, 0)) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
-    return static_cast<int>(msg.wParam);
+    return 0;
 }

@@ -1,6 +1,6 @@
 #pragma once
 // 词法分析 —— 成员 B 负责实现（lexer.cpp）。
-// GUI 版无 STL：输入为 (buf, len)，输出写进调用方数组。
+// 本版无 STL：输入为 (buf, len)，输出写进调用方数组。
 
 #include "token.h"
 

@@ -4,11 +4,11 @@
 // 题目 A 禁用 STL：本文件只用 token.h 与 number.h，
 // 不引入 <memory>/<string>/<vector> 等任何头文件。
 //
-// 【界面接入须知（GUI 版）】
+// 【使用须知】
 //   - 核心代码不向屏幕输出、不调用 exit()；所有错误通过抛
-//     Errors::ParseError / Errors::EvalError 交给界面，由按钮回调统一 catch。
+//     Errors::ParseError / Errors::EvalError 交给调用方统一 catch。
 //   - 文本结果（中序、凹入表、DOT）全部写进调用方 char 缓冲区，不动态分配。
-//   - 界面粘贴的长表达式可能嵌套很深，建树超过 kMaxDepth 时必须抛
+//   - 表达式可能嵌套很深，建树超过 kMaxDepth 时必须抛
 //     ParseError，避免递归爆栈。
 //   - Node 归 ExprTree 所有；ExprTree 禁止拷贝、允许移动，
 //     因此可以写 ExprTree t = ExprTree::BuildTree(tokens);

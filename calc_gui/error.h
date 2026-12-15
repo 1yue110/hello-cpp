@@ -1,6 +1,6 @@
 #pragma once
 // 错误类型 —— 成员 A 负责。无 STL、无系统头文件。
-// 原 calc 继承 std::runtime_error；GUI 版自管消息缓冲区，避免引入 <stdexcept>/<string>。
+// 原 calc 继承 std::runtime_error；本版自管消息缓冲区，避免引入 <stdexcept>/<string>。
 
 namespace Errors {
 
