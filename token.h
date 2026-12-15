@@ -15,29 +15,33 @@
 
 
 
-namespace token {
+namespace token 
+{
 
-enum class tokentype {
-    NUM,      // 数值原子
-    OP,       // 运算符
-    LPAREN,   // (
-    RPAREN,   // )
-    END       // 输入结束，token 序列以它收尾
-};
+    enum class tokentype 
+    {
+        NUM,      // 数值原子
+        OP,       // 运算符
+        LPAREN,   // (
+        RPAREN,   // )
+        END       // 输入结束，token 序列以它收尾
+    };
 
-// 支持的运算符集合：+ - * / ^ %
-inline bool isOpChar(char c) {
-    return c == '+' || c == '-' || c == '*' || c == '/' || c == '^' || c == '%';
-}
+    // 支持的运算符集合：+ - * / ^ %
+    inline bool isOpChar(char c) 
+    {
+        return c == '+' || c == '-' || c == '*' || c == '/' || c == '^' || c == '%';
+    }
 
-struct Token {
-    tokentype   type = tokentype::END;
-    int         pos  = 0;           // 起始下标
-    const char* text =nullptr;       // 原文
-    int         textlen =0;          // 原文长度
-    char        op   = '\0';        // type == OP 时有效
-};
+    struct Token 
+    {
+        tokentype   type = tokentype::END;
+        int         pos  = 0;           // 起始下标
+        const char* text =nullptr;       // 原文
+        int         textlen =0;          // 原文长度
+        char        op   = '\0';        // type == OP 时有效
+    };
 
-int tokenize(const char* buf,int len,Token* out,int max);  //对传入长度为len的buf数组进行切分，产生的token写进out数组，最多max个token，返回实际切分出的token数量
+    int tokenize(const char* buf,int len,Token* out,int max);  //对传入长度为len的buf数组进行切分，产生的token写进out数组，最多max个token，返回实际切分出的token数量
 
 } // namespace token
