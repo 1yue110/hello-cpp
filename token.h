@@ -38,4 +38,6 @@ struct Token {
     char        op   = '\0';        // type == OP 时有效
 };
 
+int tokenize(const char* buf,int len,Token* out,int max);  //对传入长度为len的buf数组进行切分，产生的token写进out数组，最多max个token，返回实际切分出的token数量
+
 } // namespace token
