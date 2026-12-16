@@ -21,7 +21,7 @@ namespace token
         {
             if(n>=max)
             {
-                throw parse_error("token缓冲不够",i);
+                throw Errors::ParseError("token缓冲不够",i);
             }
 
             char c=buf[i];
@@ -86,11 +86,11 @@ namespace token
                 continue;
 
             }
-            throw parse_error("非法字符",i);            //剩下的无法识别的非法字符字符
+            throw Errors::ParseError("非法字符",i);            //剩下的无法识别的非法字符字符
         }
         if(n>=max)                                      //最后检验并添加end
         {
-            throw parse_error("token缓冲不够",i);
+            throw Errors::ParseError("token缓冲不够",i);
         }
         out[n]=Token{};
         out[n].type=tokentype::END;
