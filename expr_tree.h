@@ -19,6 +19,8 @@ public:
         Node* rchild = nullptr;
         int index = -1;
 
+        bool visited = false;
+
         Node(bool l = false, char o = '\0',
              Node* lc = nullptr, Node* rc = nullptr, int i = -1)
             : leaf(l), op(o), lchild(lc), rchild(rc), index(i) {}
@@ -37,7 +39,7 @@ public:
     static ExprTree BuildTree(const token::Token arr[]);
 
     // 后序遍历求值。空树、除数为零、整数溢出抛 Errors::EvalError。
-    Num::Number Calcu() const;
+    Num::Number Calcu();
 
     const Node* root() const { return root_; }
     bool empty() const { return root_ == nullptr; }
