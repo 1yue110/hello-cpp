@@ -51,8 +51,8 @@ namespace input
         {
             return -1;
         } 
-        return1 len;      
+        return len;      
     }
-    
+
     
 }
