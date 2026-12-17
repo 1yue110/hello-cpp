@@ -3,12 +3,12 @@
 
 namespace token 
 {
-    static bool isspace(char c) 
+    static bool isspace(char c)             //判断空格
     {
         return c==' '||c=='\t'||c=='\n'||c=='\r';
     }
     
-    static bool isdigit(char c)
+    static bool isdigit(char c)             //判断数字
     {
         return c>='0' && c<='9';
     }
