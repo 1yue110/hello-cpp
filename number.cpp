@@ -8,8 +8,9 @@ namespace Num {
 using Errors::EvalError;
 using Errors::ParseError;
 
-Number Number::fromInt(long long v) {
+Number Number::fromInt(double v) {
     Number n;
+    n.isS_=true;
     n.isSD_ = false;
     n.isXD_ =false;
     n.s_ = v;
@@ -55,7 +56,7 @@ Number Number::fromInt(long long v) {
             if(!isFu(text[i]))throw ParseError(text,0);
         }
     }
-    Number k(isInt,ss_*ws,ss_*ws,xx_*wx);
+    Number k(isInt,false,false,ss_*ws,xx_*wx);
     return k;
     }   
   }

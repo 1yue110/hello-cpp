@@ -12,15 +12,21 @@ namespace Num {
 class Number {
 public:
     Number() = default;
-    Number(bool is,long long inti,long long ss,long long xx):isInt_(is),int_(inti),s_(ss),x_(xx){}
+    Number(bool isS,bool issD,bool isxD, double ss,double xx):isS_(isS),isSD_(issD),isXD_(isxD),s_(ss),x_(xx){}
 
-    static Number fromInt(long long v);
+    static Number fromInt(double v);
     static Number parse(const char* text, int textlen);
     static bool isNum(char c);
     static bool isFu(char c);
-    static void toomuchError(long long n);
+    
+    static void Checkadd(double n,double m);
+    static void Checksub(double n,double m);
+    static void Checkmul(double n,double m);
+    static void Checkchu(double n,double m);
 
-    bool   isInt()  const;      // 是否处于整数模式
+    bool   isReal()  const;      // 是否处于实数模式
+    bool   isSDouble() const;     //实部是否处于小数模式
+    bool   isXDouble() const;     //虚部是否处于小数模式
     bool   isZero() const;
     double real()   const;      // 实部（整数模式返回整数值）
     double imag()   const;      // 虚部（整数模式返回 0）
@@ -39,10 +45,11 @@ public:
 
 private:
     // ↓ 以下是初始建议，C 可以整个换掉，只要不动上面的公有接口
-    bool      isInt_ = true;
-    long long int_     = 0;
-    long long    s_    = 0;
-    long long    x_    = 0;
+    bool      isS_=true;
+    bool      isSD_ =false;
+    bool      isXD_ =flase;   
+    double      s_ =0;
+    double      x_ =0;
 };
 
 } // namespace calc
