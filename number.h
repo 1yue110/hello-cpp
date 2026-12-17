@@ -12,8 +12,13 @@ namespace Num {
 class Number {
 public:
     Number() = default;
+    Number(bool is,long long inti,long long ss,long long xx):isInt_(is),int_(inti),s_(ss),x_(xx){}
 
     static Number fromInt(long long v);
+    static Number parse(const char* text, int textlen);
+    static bool isNum(char c);
+    static bool isFu(char c);
+    static void toomuchError(long long n);
 
     bool   isInt()  const;      // 是否处于整数模式
     bool   isZero() const;
@@ -35,9 +40,9 @@ public:
 private:
     // ↓ 以下是初始建议，C 可以整个换掉，只要不动上面的公有接口
     bool      isInt_ = true;
-    long long i_     = 0;
-    double    re_    = 0.0;
-    double    im_    = 0.0;
+    long long int_     = 0;
+    long long    s_    = 0;
+    long long    x_    = 0;
 };
 
 } // namespace calc
