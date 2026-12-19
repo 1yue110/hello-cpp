@@ -13,7 +13,7 @@
 
 #include "error.h"
 
-namespace calc {
+namespace Num {
 
 using Errors::EvalError;
 using Errors::ParseError;
@@ -25,10 +25,7 @@ Number Number::fromInt(long long v) {
     return n;
 }
 
-Number Number::parse(std::string_view s) {
-    (void)s;
-    throw ParseError("TODO(成员C): Number::parse() 尚未实现", 0);
-}
+
 
 bool Number::isInt() const { return isInt_; }
 
@@ -40,7 +37,7 @@ double Number::real() const { return isInt_ ? static_cast<double>(i_) : re_; }
 
 double Number::imag() const { return isInt_ ? 0.0 : im_; }
 
-std::string Number::toString() const {
+char* Number::toString() const {
     throw EvalError("TODO(成员C): Number::toString() 尚未实现", -1);
 }
 

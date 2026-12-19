@@ -47,7 +47,7 @@ private:
     // ↓ 以下是初始建议，C 可以整个换掉，只要不动上面的公有接口
     bool      isS_=true;
     bool      isSD_ =false;
-    bool      isXD_ =flase;   
+    bool      isXD_ =false;   
     double      s_ =0;
     double      x_ =0;
 };
