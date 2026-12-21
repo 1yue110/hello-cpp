@@ -121,3 +121,4 @@ namespace input
         genexpr(buf,cap,len,MAXDEPTH);
         return len;
     }
+}
