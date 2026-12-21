@@ -3,7 +3,7 @@
 // 控制台入口：三种输入（手动 / 文件 / 随机）+ 统一错误出口 + 结果/后序/树形显示。
 // 核心不依赖界面；所有 Errors::Error 在 evaluate() 中统一 catch。
 // 本文件不引入 STL 容器，只用 <cstdio> 输出。
-
+#include<iostream>
 #include "error.h"
 #include "expr_tree.h"
 #include "input.h"
@@ -12,6 +12,10 @@
 
 #include <cstdio>
 #include <ctime>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace {
 	void addlast(char* buf , int len , int cap){
@@ -91,6 +95,10 @@ namespace {
 }
 
 int main(){
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   // 输出用 UTF-8，和源文件编码一致
+    SetConsoleCP(CP_UTF8);         // 输入也用 UTF-8
+#endif
     input::setrandomseed(static_cast<unsigned int>(std::time(nullptr)));
     input::setrandomcount(100000);
 

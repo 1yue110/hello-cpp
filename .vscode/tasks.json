@@ -1,0 +1,35 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "build calc (all files)",
+            "command": "c:\\TDM-GCC-64\\bin\\c++.exe",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "-std=c++17",
+                "-Wall",
+                "-Wextra",
+                "${workspaceFolder}\\main.cpp",
+                "${workspaceFolder}\\lexer.cpp",
+                "${workspaceFolder}\\number.cpp",
+                "${workspaceFolder}\\input.cpp",
+                "${workspaceFolder}\\expr_tree.cpp",
+                "-o",
+                "${workspaceFolder}\\calc_main.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "编译全部源文件并链接成 calc_main.exe"
+        }
+    ]
+}
