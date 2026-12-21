@@ -18,11 +18,7 @@ public:
     static Number parse(const char* text, int textlen);
     static bool isNum(char c);
     static bool isFu(char c);
-    
-    static void Checkadd(double n,double m);
-    static void Checksub(double n,double m);
-    static void Checkmul(double n,double m);
-    static void Checkchu(double n,double m);
+    bool isInt() const;
 
     bool   isReal()  const;      // 是否处于实数模式
     bool   isSDouble() const;     //实部是否处于小数模式

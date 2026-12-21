@@ -25,6 +25,7 @@ Number Number::fromInt(double v) {
     //ws与wx判断字符串表示数字的实部虚部的正负
     //hi表示i已经出现了,数组应该终结，如果后续出现了字符，表明这是非法字符串
     //xhc用于应对3+0i或者0i这类的情况
+    //不清楚lexer会不会传入-4i之类带符号的text
     bool isInt=true;
     if(textlen==0)throw ParseError(text,0);
     else 
