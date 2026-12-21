@@ -1,5 +1,4 @@
 #include "number.h"
-
 #include "error.h"
 #include "stdio.h"
 #include "cmath"
@@ -21,66 +20,34 @@ Number Number::fromInt(double v) {
  Number Number::parse(const char* text, int textlen)
   {//注：textlen是指字符串中间的有效数字，不包含'\0'
     char d=text[0];
-    int ss_=0,y,xx_=0,ws=1,wx=1,ti=0;
+    int ss_=0,y,xx_=0;
     bool hi=false,xhc=false;
-    //ws与wx判断字符串表示数字的实部虚部的正负，ti表示是否为复数,并标记实部虚部中间的符号后面一位的位置
+    //ws与wx判断字符串表示数字的实部虚部的正负
     //hi表示i已经出现了,数组应该终结，如果后续出现了字符，表明这是非法字符串
-    //xhc用于应对3+0i这类的情况
+    //xhc用于应对3+0i或者0i这类的情况
     bool isInt=true;
-    if(textlen==0||textlen==1)throw ParseError(text,0);
+    if(textlen==0)throw ParseError(text,0);
     else 
     {
-    if(text[0]=='-')ws=-1;
-    else ws=1;
     for(int i=(text[0]=='-'?1:0);i<textlen;i++)
     {
-        if(isNum(text[i])&&!hi){ss_=ss_*10+text[i]-'0';}//判断是否为数字
+        if(isNum(text[i])&&!hi){ss_=ss_*10+text[i]-'0';xhc=true;}//判断是否为数字
         else
         {
             if(!isFu(text[i])&&!hi)throw ParseError(text,i);//判断是否为虚部符号
             else
             {
                 isInt=false;
-                if((text[i]=='+'||text[i]=='-')&&!hi)
-                {
-                    ti=i+1;
-                    wx=(text[i]=='+'?1:-1);
-                    break;
-                }
-                else 
-                {
-                    if(!hi){xx_=(ss_==0?1:ss_);ss_=0;wx=ws;ti=-1;hi=true;continue;}
+                    if(!hi){xx_=(ss_==0?(xhc==false?1:0):ss_);ss_=0;hi=true;continue;}
                     else throw ParseError(text,0);
-                }
             }
         }
     }
-    if(isInt);
-    else
-    {
-        if(ti==-1);
-        else
-        {for(int i=ti;i<textlen;i++)
-        {if(isNum(text[i])&&!hi){xx_=xx_*10+text[i]-'0';xhc=true;}
-        else
-        {
-            if(!isFu(text[i]))throw ParseError(text,0);
-            else
-            {
-                if((text[i]=='i')&&!hi&&xx_==0&&xhc==false){xx_=1;hi=true;continue;}
-                else 
-                {
-                    if((text[i]=='i')&&!hi&&xx_!=0){hi=true;continue;}
-                    if((text[i]=='i')&&!hi&&xx_==0&&xhc==true){xx_=0;hi=true;continue;}
-                    else throw ParseError(text,0);
-                }
-            }
-        }}}
-    }
-    Number k(isInt,false,false,ss_*ws,xx_*wx);
+    }   
+    Number k(isInt,false,false,ss_,xx_);
     return k;
     }   
-  }
+  
 
 bool Number::isNum(char c)
 {
@@ -95,18 +62,15 @@ bool Number::isNum(char c)
 
 bool Number::isFu(char c)
 {
-    return (c=='+'||c=='-'||c=='i');
+    return (c=='i');
 }
 
-void Number::Checkadd(double n,double m)
+bool Number::isInt() const
 {
-    if(n>0&&m>LLONG_MAX-n||n<0&&m<LLONG_MIN-n)throw("数据溢出",-1);
+    return !isSD_&&!isXD_;
 }
 
-void Number::Checksub(double n,double m)
-{
-    if(n<0&&m>LLONG_MAX+n||n>0&&m<LLONG_MIN+n)throw("数据溢出",-1);
-}
+
 
 bool Number::isReal() const { return isS_; }
 
@@ -253,7 +217,6 @@ char* Number::toString() const {
         }
         return f;
     }
-
 }
 
 Number Number::operator+(const Number& rhs) const {
@@ -262,8 +225,8 @@ Number Number::operator+(const Number& rhs) const {
         k.x_=x_+rhs.x_;
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}
-    if(k.s_-k.s_/1!=0.0)k.isSD_=true;else k.isSD_= false;
-    if(k.x_-k.x_/1!=0.0)k.isXD_=true;else k.isXD_= false;
+    if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;
+    if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;
     return k;
 }
 
@@ -273,25 +236,19 @@ Number Number::operator-(const Number& rhs) const {
         k.x_=x_-rhs.x_;
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}
-    if(k.s_-k.s_/1!=0.0)k.isSD_=true;else k.isSD_= false;
-    if(k.x_-k.x_/1!=0.0)k.isXD_=true;else k.isXD_= false;
+    if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;
+    if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;
     return k;
 }
 
 Number Number::operator*(const Number& rhs) const {
    Number k;
         k.s_=s_*rhs.s_-x_*rhs.x_; 
-        double ss_=k.s_>=0?k.s_:-k.s_;
-        k.s_=(((ss_*100)/1.0+(((int)(ss_*1000)%10)>4?1:0))/100.0)*(k.s_>=0?1.0:-1.0);
-        //实部四舍五入并且把正负号加回
         k.x_=x_*rhs.s_+rhs.x_*s_;
-        double xx_=k.x_>=0?k.x_:-k.x_;
-        k.x_=(((xx_*100)/1+(((int)(xx_*1000)%10)>4?1:0))/100.0)*(k.x_>=0?1.0:-1.0);   
-        //虚部四舍五入并且把正负号加回
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}                                     //判断实虚
-        if(k.s_-k.s_/1!=0.0)k.isSD_=true;else k.isSD_= false;   //判断小数
-        if(k.x_-k.x_/1!=0.0)k.isXD_=true;else k.isXD_= false;   //判断小数
+        if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;   //判断小数
+        if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;   //判断小数
     return k;
 }
 
@@ -300,16 +257,12 @@ Number Number::operator/(const Number& rhs) const {
         if((rhs.s_*rhs.s_+rhs.x_*rhs.x_)==0.0)throw EvalError("错误：除数为0", 0);
         k.s_=s_*rhs.s_+x_*rhs.x_;
         k.s_=k.s_/(rhs.s_*rhs.s_+rhs.x_*rhs.x_);
-        double ss_=k.s_>=0?k.s_:-k.s_;
-        k.s_=(((ss_*100)/1+(((int)(ss_*1000)%10)>4?1:0))/100.0)*(k.s_>=0?1.0:-1.0);
         k.x_=x_*rhs.s_-s_*rhs.x_;
         k.x_=k.x_/(rhs.s_*rhs.s_+rhs.x_*rhs.x_);
-        double xx_=k.x_>=0?k.x_:-k.x_;
-        k.x_=(((xx_*100)/1+(((int)(xx_*1000)%10)>4?1:0))/100.0)*(k.x_>=0?1.0:-1.0);  
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}
-        if(k.s_-k.s_/1!=0.0)k.isSD_=true;else k.isSD_= false;   //判断小数
-        if(k.x_-k.x_/1!=0.0)k.isXD_=true;else k.isXD_= false;   //判断小数
+        if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;   //判断小数
+        if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;   //判断小数
     return k;
 }
 
