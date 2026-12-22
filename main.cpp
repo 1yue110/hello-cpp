@@ -53,17 +53,18 @@ namespace {
         else std::cout<<root->op;
     }
 
-    void printIndented(const MyTree::ExprTree::Node* root , int depth){
+
+    void printExpr(const MyTree::ExprTree::Node* root){
         if(root == nullptr)return;
-        for(int i = 0;i < depth;i++)std::cout<<' ';
         if(root->leaf){
-            char* s = root->value.toString();
-            std::cout<<s<<std::endl;
-            delete[] s;
+            std::cout<<root->value.toString();
+            return;
         }
-        else std::cout<<root->op;
-        printIndented(root->lchild , depth + 1);
-        printIndented(root->rchild , depth + 1);
+        std::cout<<'(';
+        printExpr(root->lchild);
+        std::cout<<' '<<root->op<<' ';
+        printExpr(root->rchild);
+        std::cout<<')';
     }
 
     void Evalulate(const char* expr , int len){
@@ -82,8 +83,8 @@ namespace {
             printPost(tree.root());
             std::cout<<std::endl;
 
-            std::cout<<"树形:"<<std::endl;
-            printIndented(tree.root() , 0);
+            std::cout<<"表达式:"<<std::endl;
+            printExpr(tree.root());
         }
         catch(const Errors::Error& e){
             reportErrors(expr , len , e);
