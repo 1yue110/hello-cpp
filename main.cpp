@@ -76,7 +76,7 @@ namespace {
             Num::Number value = tree.Calcu();
 
             char* s = value.toString();
-            std::cout<<s<<std::endl;
+            std::cout<<"计算结果: "<<s<<std::endl;
             delete[] s;
 
             std::cout<<"后序序列: ";
