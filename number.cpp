@@ -19,8 +19,7 @@ Number Number::fromInt(double v) {
 
  Number Number::parse(const char* text, int textlen)
   {//注：textlen是指字符串中间的有效数字，不包含'\0'
-    char d=text[0];
-    int ss_=0,y,xx_=0;
+    int ss_=0,xx_=0;
     bool hi=false,xhc=false;
     //ws与wx判断字符串表示数字的实部虚部的正负
     //hi表示i已经出现了,数组应该终结，如果后续出现了字符，表明这是非法字符串
