@@ -67,7 +67,7 @@ bool Number::isFu(char c)
 
 bool Number::isInt() const
 {
-    return !isSD_&&!isXD_&&isS_;
+    return !isSD_&&!isXD_;
 }
 
 
