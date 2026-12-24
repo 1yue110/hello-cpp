@@ -60,6 +60,8 @@ VSCode 用户：`Ctrl+Shift+B` 编译，`F5` 编译并调试（配置见 `.vscod
 | render.cpp / .h | 表达式树可视化 | — | 生成求值报告 SVG（结果/后序/中缀 + 树形图） |
 | error.h | 错误定义 | — | Errors::Error / ParseError / EvalError |
 | tests/test_visual.cpp | 可视化自检测试 | — | 树结构 / 后序求值 / render golden 断言 |
+| tests/cross_check.cpp | 对拍 | — | 随机表达式：树法 vs 双栈参考，比对结果 |
+| tests/bench.cpp | 性能基准 | — | 建树 / 后序求值计时、节点数、深度 |
 
 ## 说明
 

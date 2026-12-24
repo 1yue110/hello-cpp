@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <new>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -60,57 +61,6 @@ namespace {
 #endif
     }
 
-    // 简易字符串缓冲（拼后序 / 中缀用）
-    struct StrBuf {
-        char* buf; int cap; int len;
-        StrBuf(char* b , int c) : buf(b) , cap(c) , len(0){ if(buf && cap > 0)buf[0] = '\0'; }
-        void add(const char* s){ if(!buf || cap <= 0)return; while(*s && len < cap - 1)buf[len++] = *s++; buf[len] = '\0'; }
-        void addc(char c){ if(!buf || cap <= 0)return; if(len < cap - 1)buf[len++] = c; buf[len] = '\0'; }
-    };
-
-    bool isUnaryNode(const MyTree::ExprTree::Node* n){
-        return n != nullptr && !n->leaf && n->op == ' ' && n->lchild == nullptr;
-    }
-
-    void makePostfix(const MyTree::ExprTree::Node* root , StrBuf& b){
-        if(root == nullptr)return;
-        makePostfix(root->lchild , b);
-        makePostfix(root->rchild , b);
-        if(root->leaf){
-            char* s = root->value.toString();
-            b.add(s);
-            delete[] s;
-        } else if(isUnaryNode(root)){
-            b.addc('-');
-        } else {
-            b.addc(root->op);
-        }
-    }
-
-    void makeInfix(const MyTree::ExprTree::Node* root , StrBuf& b){
-        if(root == nullptr)return;
-        if(root->leaf){
-            char* s = root->value.toString();
-            b.add(s);
-            delete[] s;
-            return;
-        }
-        if(isUnaryNode(root)){
-            b.addc('(');
-            b.addc('-');
-            makeInfix(root->rchild , b);
-            b.addc(')');
-            return;
-        }
-        b.addc('(');
-        makeInfix(root->lchild , b);
-        b.addc(' ');
-        b.addc(root->op);
-        b.addc(' ');
-        makeInfix(root->rchild , b);
-        b.addc(')');
-    }
-
     // 求值并展示：成功 → 生成报告 SVG 保存并打开；出错 → 终端打印并暂停。
     void Evaluate(const char* expr , int len , const char* savePath){
         try{
@@ -121,15 +71,17 @@ namespace {
             Num::Number value = tree.Calcu();
 
             char* rs = value.toString();
-            char postfix[2048];
-            char infix[2048];
-            { StrBuf p(postfix , static_cast<int>(sizeof(postfix))); makePostfix(tree.root() , p); }
-            { StrBuf i(infix , static_cast<int>(sizeof(infix)));     makeInfix(tree.root() , i); }
 
             const int nodes = tree.nodeCount();
-            const int cap = nodes * 400 + 2048;
-            char* svg = new char[cap];
-            Render::toSvgReport(tree , rs , postfix , infix , svg , cap);
+            const int cap = nodes * 400 + 12288;   // 四行序列文字 + 树
+            char* svg = new (std::nothrow) char[cap];
+            if(svg == nullptr){
+                delete[] rs;
+                std::cout<<"内存不足"<<std::endl;
+                pause();
+                return;
+            }
+            Render::toSvgReport(tree , rs , svg , cap);
 
             FILE* f = std::fopen(savePath , "w");
             if(f == nullptr){

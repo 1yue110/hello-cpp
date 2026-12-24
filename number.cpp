@@ -67,7 +67,7 @@ bool Number::isFu(char c)
 
 bool Number::isInt() const
 {
-    return !isSD_&&!isXD_;
+    return !isSD_&&!isXD_&&isS_;
 }
 
 
@@ -132,6 +132,16 @@ char* Number::toString() const {
     {   //虚数情况
         if(s_==0&&x_!=0)   //实部为0
         {
+        //虚部恰为 ±1 时输出 i / -i（而不是 1i / -1i）
+        if(!isXD_ && std::fabs(x_) == 1.0)
+        {
+            f = new char[3];
+            int p = 0;
+            if(x_ < 0)f[p++] = '-';
+            f[p++] = 'i';
+            f[p] = '\0';
+            return f;
+        }
         xx_ = (long long)std::llround(std::fabs(x_) * (isXD_ ? 100.0 : 1.0));
         while(xx_!=0)
         {
@@ -190,6 +200,7 @@ char* Number::toString() const {
             xx_/=10;
             xn+=1;
         }
+        xx_ = (long long)std::llround(std::fabs(x_) * (isXD_ ? 100.0 : 1.0));   // xx_ 已被 while 除成 0，重新取回再判断
         if(isXD_&&xx_<100){xn=4;x0=true;}
         //xn中间包含了虚部中各位数字与小数点
         c=new char[xn+1];//只包括'\0'
