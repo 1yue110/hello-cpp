@@ -6,7 +6,7 @@
 1. **词法分析**：把表达式切成 Token（数值 / 运算符 / 括号）；
 2. **建树**：用 Token 构造表达式二叉树（二叉链表）；
 3. **求值**：后序遍历求值；
-4. **输出**：结果、后序序列、树形结构。
+4. **展示**：把结果、后序序列、中缀表达式、树形图一起画进 SVG 文件并用浏览器打开。
 
 ## 环境要求
 
@@ -18,7 +18,7 @@
 在本目录（README 所在目录）执行：
 
 ```bash
-g++ -std=c++17 -Wall -Wextra main.cpp lexer.cpp number.cpp input.cpp expr_tree.cpp -o calc_main.exe
+g++ -std=c++17 -Wall -Wextra main.cpp lexer.cpp number.cpp input.cpp expr_tree.cpp render.cpp -o calc_main.exe
 ```
 
 运行：
@@ -41,8 +41,12 @@ VSCode 用户：`Ctrl+Shift+B` 编译，`F5` 编译并调试（配置见 `.vscod
 - `3` 随机输入：随机生成表达式
 - `0` 退出
 
+选择输入方式后，会询问保存路径（直接回车用默认 `tree.svg`，也可自定义）。
+
+- 求值成功：把 计算结果 / 后序序列 / 中缀表达式 / 树形图 一起画进 SVG，保存并用浏览器打开。
+- 求值出错：在终端打印错误定位（错误类型 + 出错位置 + `^`），并暂停等待回车。
+
 支持的运算：`+ - * / ^ %`、括号 `()`、一元负号 `-`；数值支持整数与复数（如 `4i`、`i`）。
-除数为 0、语法错误等会统一捕获并给出错误定位（错误类型 + 出错位置 + `^` 指示）。
 
 ## 文件结构
 
@@ -53,7 +57,9 @@ VSCode 用户：`Ctrl+Shift+B` 编译，`F5` 编译并调试（配置见 `.vscod
 | lexer.cpp / token.h | 词法分析 | 成员 B | 切分 Token（NUM / OP / 括号 / END） |
 | number.cpp / .h | 数值类型 | 成员 C | 整数 / 复数的表示与四则运算、转字符串 |
 | input.cpp / .h | 输入层 | — | 手动 / 文件 / 随机三种输入 |
+| render.cpp / .h | 表达式树可视化 | — | 生成求值报告 SVG（结果/后序/中缀 + 树形图） |
 | error.h | 错误定义 | — | Errors::Error / ParseError / EvalError |
+| tests/test_visual.cpp | 可视化自检测试 | — | 树结构 / 后序求值 / render golden 断言 |
 
 ## 说明
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 520 428" font-family="Consolas, 'Courier New', monospace" font-size="15">
+  <rect x="0" y="0" width="520" height="428" fill="#ffffff"/>
+  <text x="10" y="28" font-size="16" font-weight="bold" fill="#202124">计算结果: 7</text>
+  <text x="10" y="52" font-size="14" fill="#5f6368">后序序列: 123*+</text>
+  <text x="10" y="74" font-size="14" fill="#5f6368">中缀表达式: (1 + (2 * 3))</text>
+  <g transform="translate(0, 100)">
+  <line x1="40" y1="40" x2="40" y2="124" stroke="#9aa0a6" stroke-width="2"/>
+  <line x1="40" y1="40" x2="124" y2="124" stroke="#9aa0a6" stroke-width="2"/>
+  <line x1="124" y1="124" x2="124" y2="208" stroke="#9aa0a6" stroke-width="2"/>
+  <line x1="124" y1="124" x2="208" y2="208" stroke="#9aa0a6" stroke-width="2"/>
+  <circle cx="40" cy="40" r="20" fill="#fdecea" stroke="#d64545" stroke-width="2"/>
+  <text x="40" y="40" text-anchor="middle" dominant-baseline="central" fill="#7a1f1f">+</text>
+  <rect x="12" y="108" width="56" height="32" rx="7" fill="#e8f0fe" stroke="#3b6fd6" stroke-width="2"/>
+  <text x="40" y="124" text-anchor="middle" dominant-baseline="central" fill="#1a237e">1</text>
+  <circle cx="124" cy="124" r="20" fill="#fdecea" stroke="#d64545" stroke-width="2"/>
+  <text x="124" y="124" text-anchor="middle" dominant-baseline="central" fill="#7a1f1f">*</text>
+  <rect x="96" y="192" width="56" height="32" rx="7" fill="#e8f0fe" stroke="#3b6fd6" stroke-width="2"/>
+  <text x="124" y="208" text-anchor="middle" dominant-baseline="central" fill="#1a237e">2</text>
+  <rect x="180" y="192" width="56" height="32" rx="7" fill="#e8f0fe" stroke="#3b6fd6" stroke-width="2"/>
+  <text x="208" y="208" text-anchor="middle" dominant-baseline="central" fill="#1a237e">3</text>
+  </g>
+</svg>
