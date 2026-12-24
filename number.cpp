@@ -109,7 +109,7 @@ char* Number::toString() const {
         }
         if(isSD_)sn+=1;
         ss_ = (long long)std::llround(std::fabs(s_) * (isSD_ ? 100.0 : 1.0));
-        if(ss_<100.0&&isSD_){sn+=1;s0=true;}//如果绝对值小于1的小数，数组包含小数点前面的0
+        if(ss_<100.0&&isSD_){sn=4;s0=true;}//如果绝对值小于1的小数，数组包含小数点前面的0
         k=new char[sn+1+(s_>=0?0:1)];
         if(s_<0)k[0]='-';
         for(int i=sn-1+(s_>=0?0:1);i>=(s_>=0?0:1);i--)          
@@ -141,7 +141,7 @@ char* Number::toString() const {
         //包含虚部各位数字
         if(isXD_)xn+=1;//包含小数点
         xx_ = (long long)std::llround(std::fabs(x_) * (isXD_ ? 100.0 : 1.0));
-        if(xx_<100.0&&isXD_){xn+=1;x0=true;}//如果虚部为绝对值小于1的小数，数组包含小数点前面的0
+        if(xx_<100.0&&isXD_){xn=4;x0=true;}//如果虚部为绝对值小于1的小数，数组包含小数点前面的0
         f=new char[xn+2+(x_>=0?0:1)];
         //包含了正负号与i以及'\0'
         if(x_<0)f[0]='-';
@@ -168,7 +168,7 @@ char* Number::toString() const {
         }
         if(isSD_)sn+=1;
         ss_ = (long long)std::llround(std::fabs(s_) * (isSD_ ? 100.0 : 1.0));
-        if(ss_<100.0&&isSD_){sn+=1;s0=true;}
+        if(ss_<100.0&&isSD_){sn=4;s0=true;}
         k=new char[sn+1+(s_>=0?0:1)];
         if(s_<0)k[0]='-';
         for(int i=sn-1+(s_>=0?0:1);i>=(s_>=0?0:1);i--)
@@ -185,12 +185,12 @@ char* Number::toString() const {
         //这一部分是把实部的部分输入到数组k里面  
        xx_ = (long long)std::llround(std::fabs(x_) * (isXD_ ? 100.0 : 1.0));
        if(isXD_)xn+=1;
-       if(isXD_&&xx_<100){xn+=1;x0=true;}
         while(xx_!=0)
         {
             xx_/=10;
             xn+=1;
         }
+        if(isXD_&&xx_<100){xn=4;x0=true;}
         //xn中间包含了虚部中各位数字与小数点
         c=new char[xn+1];//只包括'\0'
         xx_ = (long long)std::llround(std::fabs(x_) * (isXD_ ? 100.0 : 1.0));
