@@ -1,10 +1,9 @@
 #include "render.h"
+#include "bigint.h"
 
 #include <cstring>
 
 namespace {
-
-using Node = MyTree::ExprTree::Node;
 
 // 简易字符串缓冲区：顺序追加，超长截断，始终 '\0' 结尾。
 struct Out {
@@ -48,17 +47,19 @@ struct Out {
 };
 
 // 是否为"一元负号"节点（与 expr_tree.cpp 的表示一致：op==' ' 且无左孩子）。
-bool isUnary(const Node* n) {
+template<class T>
+bool isUnary(const typename MyTree::ExprTree<T>::Node* n) {
     return n != nullptr && !n->leaf && n->op == ' ' && n->lchild == nullptr;
 }
 
 // 节点标签：叶子 = toString()，一元负号 = "-"，二元 = op 字符。
-void appendLabel(const Node* n, Out& o) {
+template<class T>
+void appendLabel(const typename MyTree::ExprTree<T>::Node* n, Out& o) {
     if (n->leaf) {
         char* s = n->value.toString();
         o.append(s);
         delete[] s;
-    } else if (isUnary(n)) {
+    } else if (isUnary<T>(n)) {
         o.append("-");
     } else {
         o.appendChar(n->op);
@@ -68,29 +69,32 @@ void appendLabel(const Node* n, Out& o) {
 // ---------- 三种序列 ----------
 
 // 后序（后缀）：左、右、根，原子间空格分隔。
-void postRec(const Node* n, Out& o, bool& first) {
+template<class T>
+void postRec(const typename MyTree::ExprTree<T>::Node* n, Out& o, bool& first) {
     if (n == nullptr) return;
-    postRec(n->lchild, o, first);
-    postRec(n->rchild, o, first);
+    postRec<T>(n->lchild, o, first);
+    postRec<T>(n->rchild, o, first);
     if (!first) o.append(" ");
-    appendLabel(n, o);
+    appendLabel<T>(n, o);
     first = false;
 }
 
 // 先序（前缀）：根、左、右，原子间空格分隔。
-void preRec(const Node* n, Out& o, bool& first) {
+template<class T>
+void preRec(const typename MyTree::ExprTree<T>::Node* n, Out& o, bool& first) {
     if (n == nullptr) return;
     if (!first) o.append(" ");
-    appendLabel(n, o);
+    appendLabel<T>(n, o);
     first = false;
-    preRec(n->lchild, o, first);
-    preRec(n->rchild, o, first);
+    preRec<T>(n->lchild, o, first);
+    preRec<T>(n->rchild, o, first);
 }
 
 // ---------- 最少括号中缀 ----------
-int childPrec(const Node* n) {
+template<class T>
+int childPrec(const typename MyTree::ExprTree<T>::Node* n) {
     if (n->leaf) return 9;               // 叶子永不加括号
-    if (isUnary(n)) return 3;            // 一元负号：高于 * /，低于 ^
+    if (isUnary<T>(n)) return 3;         // 一元负号：高于 * /，低于 ^
     switch (n->op) {
         case '+': case '-': return 1;
         case '*': case '/': case '%': return 2;
@@ -98,27 +102,35 @@ int childPrec(const Node* n) {
         default: return 0;
     }
 }
-bool isRightAssoc(const Node* n) { return n != nullptr && !n->leaf && n->op == '^'; }
+template<class T>
+bool isRightAssoc(const typename MyTree::ExprTree<T>::Node* n) {
+    return n != nullptr && !n->leaf && n->op == '^';
+}
 
 // 左孩子是否需要括号
-bool parenLeft(const Node* child, const Node* parent) {
+template<class T>
+bool parenLeft(const typename MyTree::ExprTree<T>::Node* child,
+               const typename MyTree::ExprTree<T>::Node* parent) {
     if (child == nullptr || child->leaf) return false;
-    int cp = childPrec(child), pp = childPrec(parent);
+    int cp = childPrec<T>(child), pp = childPrec<T>(parent);
     if (cp < pp) return true;
-    if (cp == pp && isRightAssoc(parent)) return true;   // (2^3)^2 需要括号
+    if (cp == pp && isRightAssoc<T>(parent)) return true;   // (2^3)^2 需要括号
     return false;
 }
 // 右孩子是否需要括号
-bool parenRight(const Node* child, const Node* parent) {
+template<class T>
+bool parenRight(const typename MyTree::ExprTree<T>::Node* child,
+                const typename MyTree::ExprTree<T>::Node* parent) {
     if (child == nullptr || child->leaf) return false;
-    if (isUnary(child)) return true;                     // 3 - (-2)
-    int cp = childPrec(child), pp = childPrec(parent);
+    if (isUnary<T>(child)) return true;                     // 3 - (-2)
+    int cp = childPrec<T>(child), pp = childPrec<T>(parent);
     if (cp < pp) return true;
-    if (cp == pp && !isRightAssoc(parent)) return true;  // a - (b - c)
+    if (cp == pp && !isRightAssoc<T>(parent)) return true;  // a - (b - c)
     return false;
 }
 
-void infixMinRec(const Node* n, Out& o) {
+template<class T>
+void infixMinRec(const typename MyTree::ExprTree<T>::Node* n, Out& o) {
     if (n == nullptr) return;
     if (n->leaf) {
         char* s = n->value.toString();
@@ -126,55 +138,58 @@ void infixMinRec(const Node* n, Out& o) {
         delete[] s;
         return;
     }
-    if (isUnary(n)) {
+    if (isUnary<T>(n)) {
         o.append("-");
         if (n->rchild != nullptr && !n->rchild->leaf) {   // 负号作用于二元子树 → 加括号
             o.append("(");
-            infixMinRec(n->rchild, o);
+            infixMinRec<T>(n->rchild, o);
             o.append(")");
         } else {
-            infixMinRec(n->rchild, o);
+            infixMinRec<T>(n->rchild, o);
         }
         return;
     }
     // 二元
-    if (parenLeft(n->lchild, n)) { o.append("("); infixMinRec(n->lchild, o); o.append(")"); }
-    else infixMinRec(n->lchild, o);
+    if (parenLeft<T>(n->lchild, n)) { o.append("("); infixMinRec<T>(n->lchild, o); o.append(")"); }
+    else infixMinRec<T>(n->lchild, o);
 
     o.append(" "); o.appendChar(n->op); o.append(" ");
 
-    if (parenRight(n->rchild, n)) { o.append("("); infixMinRec(n->rchild, o); o.append(")"); }
-    else infixMinRec(n->rchild, o);
+    if (parenRight<T>(n->rchild, n)) { o.append("("); infixMinRec<T>(n->rchild, o); o.append(")"); }
+    else infixMinRec<T>(n->rchild, o);
 }
 
 // ---------- SVG：先布局（x = 叶子从左到右的序号，y = 深度），再画边、画节点 ----------
 
-void svgLayout(const Node* n, int depth, int& nextLeaf, int& maxDepth, int* xs, int* ys) {
+template<class T>
+void svgLayout(const typename MyTree::ExprTree<T>::Node* n, int depth,
+               int& nextLeaf, int& maxDepth, int* xs, int* ys) {
     if (n == nullptr) return;
     if (depth > maxDepth) maxDepth = depth;
 
     int x;
     if (n->leaf) {
         x = nextLeaf++;
-    } else if (isUnary(n)) {
-        svgLayout(n->rchild, depth + 1, nextLeaf, maxDepth, xs, ys);
+    } else if (isUnary<T>(n)) {
+        svgLayout<T>(n->rchild, depth + 1, nextLeaf, maxDepth, xs, ys);
         x = xs[n->rchild->index];
     } else {
-        svgLayout(n->lchild, depth + 1, nextLeaf, maxDepth, xs, ys);
-        svgLayout(n->rchild, depth + 1, nextLeaf, maxDepth, xs, ys);
+        svgLayout<T>(n->lchild, depth + 1, nextLeaf, maxDepth, xs, ys);
+        svgLayout<T>(n->rchild, depth + 1, nextLeaf, maxDepth, xs, ys);
         x = (xs[n->lchild->index] + xs[n->rchild->index]) / 2;
     }
     xs[n->index] = x;
     ys[n->index] = depth;
 }
 
-void svgEdges(const Node* n, const int* xs, const int* ys,
+template<class T>
+void svgEdges(const typename MyTree::ExprTree<T>::Node* n, const int* xs, const int* ys,
               int unitX, int unitY, int margin, Out& o) {
     if (n == nullptr) return;
     const int cx = xs[n->index] * unitX + margin;
     const int cy = ys[n->index] * unitY + margin;
 
-    const Node* kids[2] = { n->lchild, n->rchild };
+    const typename MyTree::ExprTree<T>::Node* kids[2] = { n->lchild, n->rchild };
     for (int k = 0; k < 2; ++k) {
         if (kids[k] != nullptr) {
             const int cx2 = xs[kids[k]->index] * unitX + margin;
@@ -184,12 +199,13 @@ void svgEdges(const Node* n, const int* xs, const int* ys,
             o.append("\" x2=\"");      o.appendInt(cx2);
             o.append("\" y2=\"");      o.appendInt(cy2);
             o.append("\" stroke=\"#9aa0a6\" stroke-width=\"2\"/>\n");
-            svgEdges(kids[k], xs, ys, unitX, unitY, margin, o);
+            svgEdges<T>(kids[k], xs, ys, unitX, unitY, margin, o);
         }
     }
 }
 
-void svgNodes(const Node* n, const int* xs, const int* ys,
+template<class T>
+void svgNodes(const typename MyTree::ExprTree<T>::Node* n, const int* xs, const int* ys,
               int unitX, int unitY, int margin, Out& o) {
     if (n == nullptr) return;
     const int cx = xs[n->index] * unitX + margin;
@@ -197,7 +213,7 @@ void svgNodes(const Node* n, const int* xs, const int* ys,
 
     if (n->leaf) {
         char lab[128];
-        { Out l(lab, static_cast<int>(sizeof(lab))); appendLabel(n, l); }
+        { Out l(lab, static_cast<int>(sizeof(lab))); appendLabel<T>(n, l); }
         int w = static_cast<int>(std::strlen(lab)) * 9 + 16;   // 按标签长度定框宽
         if (w < 56) w = 56;
         o.append("  <rect x=\""); o.appendInt(cx - w / 2);
@@ -216,29 +232,30 @@ void svgNodes(const Node* n, const int* xs, const int* ys,
         o.append("  <text x=\""); o.appendInt(cx);
         o.append("\" y=\"");      o.appendInt(cy);
         o.append("\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#7a1f1f\">");
-        appendLabel(n, o);
+        appendLabel<T>(n, o);
         o.append("</text>\n");
     }
 
-    svgNodes(n->lchild, xs, ys, unitX, unitY, margin, o);
-    svgNodes(n->rchild, xs, ys, unitX, unitY, margin, o);
+    svgNodes<T>(n->lchild, xs, ys, unitX, unitY, margin, o);
+    svgNodes<T>(n->rchild, xs, ys, unitX, unitY, margin, o);
 }
 
 } // namespace
 
 namespace Render {
 
-void toSvgReport(const MyTree::ExprTree& tree, const char* result,
+template<class T>
+void toSvgReport(const MyTree::ExprTree<T>& tree, const char* result,
                  char* out, int cap) {
     Out o(out, cap);
-    const Node* root = tree.root();
+    const typename MyTree::ExprTree<T>::Node* root = tree.root();
     if (root == nullptr) return;
 
     // 三种序列（由本模块从树上生成）
     char prefix[2048], infix[2048], postfix[2048];
-    { Out p(prefix, static_cast<int>(sizeof(prefix))); bool first = true; preRec(root, p, first); }
-    { Out i(infix, static_cast<int>(sizeof(infix)));   infixMinRec(root, i); }
-    { Out s(postfix, static_cast<int>(sizeof(postfix))); bool first = true; postRec(root, s, first); }
+    { Out p(prefix, static_cast<int>(sizeof(prefix))); bool first = true; preRec<T>(root, p, first); }
+    { Out i(infix, static_cast<int>(sizeof(infix)));   infixMinRec<T>(root, i); }
+    { Out s(postfix, static_cast<int>(sizeof(postfix))); bool first = true; postRec<T>(root, s, first); }
 
     // 树布局
     const int n = tree.nodeCount();
@@ -247,7 +264,7 @@ void toSvgReport(const MyTree::ExprTree& tree, const char* result,
     for (int i = 0; i <= n; ++i) { xs[i] = 0; ys[i] = 0; }
 
     int nextLeaf = 0, maxDepth = 0;
-    svgLayout(root, 0, nextLeaf, maxDepth, xs, ys);
+    svgLayout<T>(root, 0, nextLeaf, maxDepth, xs, ys);
 
     const int unitX = 84, unitY = 84, margin = 40, pad = 30;
     const int treeW = (nextLeaf - 1) * unitX + 2 * (margin + pad);
@@ -291,8 +308,8 @@ void toSvgReport(const MyTree::ExprTree& tree, const char* result,
     o.append("</text>\n");
 
     o.append("  <g transform=\"translate(0, "); o.appendInt(headerH); o.append(")\">\n");
-    svgEdges(root, xs, ys, unitX, unitY, margin, o);
-    svgNodes(root, xs, ys, unitX, unitY, margin, o);
+    svgEdges<T>(root, xs, ys, unitX, unitY, margin, o);
+    svgNodes<T>(root, xs, ys, unitX, unitY, margin, o);
     o.append("  </g>\n");
 
     o.append("</svg>\n");
@@ -302,3 +319,7 @@ void toSvgReport(const MyTree::ExprTree& tree, const char* result,
 }
 
 } // namespace Render
+
+// 显式实例化两个数值后端（模板定义在本文件，外部无法隐式实例化）
+template void Render::toSvgReport<Num::Number>(const MyTree::ExprTree<Num::Number>&, const char*, char*, int);
+template void Render::toSvgReport<Big::BigInt>(const MyTree::ExprTree<Big::BigInt>&, const char*, char*, int);

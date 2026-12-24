@@ -18,6 +18,11 @@ public:
     static Number parse(const char* text, int textlen);
     static bool isNum(char c);
     static bool isFu(char c);
+
+    // 供 ExprTree<T> 的求值接口调用（^ 与 %；BigInt 后端也实现同名静态方法）。
+    static Number Power(const Number& base, const Number& exp, int pos);
+    static Number Mod(const Number& a, const Number& b, int pos);
+
     bool isInt() const;
 
     bool   isReal()  const;      // 是否处于实数模式
@@ -48,4 +53,4 @@ private:
     double      x_ =0;
 };
 
-} // namespace calc
+} 

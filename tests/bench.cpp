@@ -60,7 +60,7 @@ int genChain(char* buf, int cap, int targetLen){
 }
 
 // ---------- 树深度 ----------
-int depthOf(const MyTree::ExprTree::Node* n){
+int depthOf(const MyTree::ExprTree<>::Node* n){
     if(n == nullptr) return 0;
     int dl = depthOf(n->lchild);
     int dr = depthOf(n->rchild);
@@ -90,12 +90,12 @@ int main(){
         token::Token toks[512];
         int nt = token::tokenize(expr, len, toks, 512);   // 含 END
 
-        MyTree::ExprTree tree = MyTree::ExprTree::BuildTree(toks);
+        MyTree::ExprTree<> tree = MyTree::ExprTree<>::BuildTree(toks);
         int nodes = tree.nodeCount();
         int depth = depthOf(tree.root());
 
         double t0 = nowSec();
-        for(int it = 0; it < ITER; ++it){ MyTree::ExprTree t = MyTree::ExprTree::BuildTree(toks); }
+        for(int it = 0; it < ITER; ++it){ MyTree::ExprTree<> t = MyTree::ExprTree<>::BuildTree(toks); }
         double t1 = nowSec();
         double buildUs = (t1 - t0) / ITER * 1e6;
 

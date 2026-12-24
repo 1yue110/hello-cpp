@@ -2,6 +2,7 @@
 #include "error.h"
 #include "stdio.h"
 #include "cmath"
+#include "cstring"
 
 namespace Num {
 
@@ -19,7 +20,7 @@ Number Number::fromInt(double v) {
 
  Number Number::parse(const char* text, int textlen)
   {//注：textlen是指字符串中间的有效数字，不包含'\0'
-    int ss_=0,xx_=0;
+    long long ss_=0,xx_=0;
     bool hi=false,xhc=false;
     //ws与wx判断字符串表示数字的实部虚部的正负
     //hi表示i已经出现了,数组应该终结，如果后续出现了字符，表明这是非法字符串
@@ -31,7 +32,7 @@ Number Number::fromInt(double v) {
     {
     for(int i=(text[0]=='-'?1:0);i<textlen;i++)
     {
-        if(isNum(text[i])&&!hi){ss_=ss_*10+text[i]-'0';xhc=true;}//判断是否为数字
+        if(isNum(text[i])&&!hi){ss_=ss_*10+text[i]-'0';if(ss_>=9007199254740992LL)throw ParseError("数字过大（整数溢出）",i);xhc=true;}//判断是否为数字
         else
         {
             if(!isFu(text[i])&&!hi)throw ParseError(text,i);//判断是否为虚部符号
@@ -92,6 +93,16 @@ char* Number::toString() const {
     //sn指实数部分包含的数字的位数加上小数点，xn同理,ss_,xx_分别是对实部与虚部的非负处理
     //s0与x0判断实部与虚部是否为小于1的小数，需要添加0
     char *k,*c,*f;
+    // 超出 double 精确整数范围（2^53）时用科学计数法，避免 llround 溢出产生乱码
+    if(std::fabs(s_) >= 9007199254740992.0 || std::fabs(x_) >= 9007199254740992.0){
+        char buf[96];
+        if(isS_)std::snprintf(buf,sizeof(buf),"%.10g",s_);
+        else if(s_==0.0)std::snprintf(buf,sizeof(buf),"%.10gi",x_);
+        else std::snprintf(buf,sizeof(buf),"%.10g%+.10gi",s_,x_);
+        char* out=new char[std::strlen(buf)+1];
+        std::strcpy(out,buf);
+        return out;
+    }
     if(isS_){    //这是实数情况
         if(s_==0)
         {
@@ -236,8 +247,8 @@ Number Number::operator+(const Number& rhs) const {
         k.x_=x_+rhs.x_;
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}
-    if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;
-    if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;
+    k.isSD_ = (k.s_ != std::floor(k.s_));
+    k.isXD_ = (k.x_ != std::floor(k.x_));
     return k;
 }
 
@@ -247,8 +258,8 @@ Number Number::operator-(const Number& rhs) const {
         k.x_=x_-rhs.x_;
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}
-    if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;
-    if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;
+    k.isSD_ = (k.s_ != std::floor(k.s_));
+    k.isXD_ = (k.x_ != std::floor(k.x_));
     return k;
 }
 
@@ -258,8 +269,8 @@ Number Number::operator*(const Number& rhs) const {
         k.x_=x_*rhs.s_+rhs.x_*s_;
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}                                     //判断实虚
-        if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;   //判断小数
-        if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;   //判断小数
+        k.isSD_ = (k.s_ != std::floor(k.s_));   //判断小数
+        k.isXD_ = (k.x_ != std::floor(k.x_));   //判断小数
     return k;
 }
 
@@ -272,8 +283,8 @@ Number Number::operator/(const Number& rhs) const {
         k.x_=k.x_/(rhs.s_*rhs.s_+rhs.x_*rhs.x_);
         if(k.x_!=0)k.isS_=false;
         else {k.isS_=true;}
-        if(k.s_-(int)k.s_!=0.0)k.isSD_=true;else k.isSD_= false;   //判断小数
-        if(k.x_-(int)k.x_!=0.0)k.isXD_=true;else k.isXD_= false;   //判断小数
+        k.isSD_ = (k.s_ != std::floor(k.s_));   //判断小数
+        k.isXD_ = (k.x_ != std::floor(k.x_));   //判断小数
     return k;
 }
 
@@ -295,6 +306,37 @@ bool Number::operator==(const Number& rhs) const {
     b4=s_==rhs.s_;
     b5=x_==rhs.x_;
     return b1&&b2&&b3&&b4&&b5;
+}
+
+Number Number::Power(const Number& base, const Number& exp, int pos) {
+    if(!exp.isInt()){
+        throw Errors::EvalError("乘方指数必须是整数" , pos);
+    }
+    long long e = static_cast<long long>(exp.real());
+    if(e < 0){
+        throw Errors::EvalError("暂不支持负指数" , pos);
+    }
+    Number result = Number::fromInt(1);
+    Number b = base;
+    while(e > 0){
+        if(e & 1) result = result * b;
+        b = b * b;
+        e >>= 1;
+    }
+    if(std::fabs(result.s_) >= 9007199254740992.0){
+        throw Errors::EvalError("整数溢出", pos);
+    }
+    return result;
+}
+
+Number Number::Mod(const Number& a, const Number& b, int pos) {
+    if(!a.isInt() || !b.isInt()){
+        throw Errors::EvalError("取余只支持整数" , pos);
+    }
+    if(b.isZero()){
+        throw Errors::EvalError("取余除数为零" , pos);
+    }
+    return Number::fromInt(static_cast<long long>(a.real()) % static_cast<long long>(b.real()));
 }
 
 } // namespace calc

@@ -46,6 +46,7 @@ Num::Number refPower(Num::Number base, const Num::Number& exp){
     if(e < 0) throw Errors::EvalError("暂不支持负指数" , 0);
     Num::Number r = Num::Number::fromInt(1);
     while(e > 0){ if(e & 1) r = r * base; base = base * base; e >>= 1; }
+    if(std::fabs(r.real()) >= 9007199254740992.0) throw Errors::EvalError("整数溢出" , 0);
     return r;
 }
 Num::Number refMod(const Num::Number& a, const Num::Number& b){
@@ -202,7 +203,7 @@ int main(){
 
         bool treeOk = false, refOk = false;
         Num::Number a, b;
-        try { MyTree::ExprTree t = MyTree::ExprTree::BuildTree(toks); a = t.Calcu(); treeOk = true; }
+        try { MyTree::ExprTree<> t = MyTree::ExprTree<>::BuildTree(toks); a = t.Calcu(); treeOk = true; }
         catch(const Errors::Error&){ treeOk = false; }
         catch(...){ treeOk = false; }
         try { b = refEval(toks); refOk = true; }

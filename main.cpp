@@ -10,6 +10,7 @@
 #include "expr_tree.h"
 #include "input.h"
 #include "render.h"
+#include "bigint.h"
 #include "number.h"
 #include "token.h"
 
@@ -61,14 +62,16 @@ namespace {
 #endif
     }
 
-    // 求值并展示：成功 → 生成报告 SVG 保存并打开；出错 → 终端打印并暂停。
-    void Evaluate(const char* expr , int len , const char* savePath){
+    // 求值并展示（模板：T=Num::Number 普通模式，T=Big::BigInt 大数模式）：
+    // 成功 → 生成报告 SVG 保存并打开；出错 → 终端打印并暂停。
+    template<class T>
+    void EvaluateWith(const char* expr , int len , const char* savePath){
         try{
             token::Token tokens[256];
             token::tokenize(expr , len , tokens , 256);
 
-            MyTree::ExprTree tree = MyTree::ExprTree::BuildTree(tokens);
-            Num::Number value = tree.Calcu();
+            MyTree::ExprTree<T> tree = MyTree::ExprTree<T>::BuildTree(tokens);
+            T value = tree.Calcu();
 
             char* rs = value.toString();
 
@@ -126,6 +129,7 @@ int main(){
             <<"1. 手动输入"<<std::endl
             <<"2. 文件输入"<<std::endl
             <<"3. 随即输入"<<std::endl
+            <<"4. 大数模式"<<std::endl
             <<"0. 退出"<<std::endl
             <<"请选择: ";
 
@@ -135,7 +139,7 @@ int main(){
 
         const char choice = menu[0];
         if(choice == '0')break;
-        if(choice != '1' && choice != '2' && choice != '3'){
+        if(choice != '1' && choice != '2' && choice != '3' && choice != '4'){
             std::cout<<"无效选择"<<std::endl;
             continue;
         }
@@ -159,7 +163,7 @@ int main(){
                 len = input::nextlinestdin(expr , static_cast<int>(sizeof(expr)));
                 if(len < 0)break;
                 if(len == 0)continue;
-                Evaluate(expr , len , savePath);
+                EvaluateWith<Num::Number>(expr , len , savePath);
             }break;
             case '2':{
                 char path[256];
@@ -180,7 +184,7 @@ int main(){
                     if(len < 0)break;
                     if(len == 0)continue;
                     std::printf("> %.*s\n" , len , expr);
-                    Evaluate(expr , len , savePath);
+                    EvaluateWith<Num::Number>(expr , len , savePath);
                 }
                 std::fclose(f);
             }break;
@@ -191,7 +195,14 @@ int main(){
                     continue;
                 }
                 std::printf("随即表达式: %.*s\n" , len , expr);
-                Evaluate(expr , len , savePath);
+                EvaluateWith<Num::Number>(expr , len , savePath);
+            }break;
+            case '4':{
+                std::cout<<"请输入表达式（大数模式，仅支持整数）: ";
+                len = input::nextlinestdin(expr , static_cast<int>(sizeof(expr)));
+                if(len < 0)break;
+                if(len == 0)continue;
+                EvaluateWith<Big::BigInt>(expr , len , savePath);
             }break;
         }
     }
