@@ -16,6 +16,7 @@
                 "${workspaceFolder}\\number.cpp",
                 "${workspaceFolder}\\input.cpp",
                 "${workspaceFolder}\\expr_tree.cpp",
+                "${workspaceFolder}\\render.cpp",
                 "-o",
                 "${workspaceFolder}\\calc_main.exe"
             ],
