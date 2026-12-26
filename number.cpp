@@ -25,12 +25,13 @@ Number Number::fromInt(double v) {
     //ws与wx判断字符串表示数字的实部虚部的正负
     //hi表示i已经出现了,数组应该终结，如果后续出现了字符，表明这是非法字符串
     //xhc用于应对3+0i或者0i这类的情况
-    //不清楚lexer会不会传入-4i之类带符号的text
+    //词法层恒把 '-' 切成一元负号 OP，parse 只收无符号原子；
+    //若直接传入 "-4i"，从 0 开始扫描会抛 ParseError，而不是静默丢掉负号得到错误值
     bool isInt=true;
     if(textlen==0)throw ParseError(text,0);
     else 
     {
-    for(int i=(text[0]=='-'?1:0);i<textlen;i++)
+    for(int i=0;i<textlen;i++)
     {
         if(isNum(text[i])&&!hi){ss_=ss_*10+text[i]-'0';if(ss_>=9007199254740992LL)throw ParseError("数字过大（整数溢出）",i);xhc=true;}//判断是否为数字
         else
@@ -45,9 +46,13 @@ Number Number::fromInt(double v) {
         }
     }
     }   
+    // "0i"/"00i" 这类写法数值为 0，本质就是实数 0：归一化为实数整数 0。
+    // 否则得到 (s_=0, x_=0, isS_=false) 的矛盾状态，toString 会误输出 "+i"，
+    // 且 isZero()==true 却 isReal()==false、isInt()==false。
+    if(ss_==0 && xx_==0)isInt=true;
     Number k(isInt,false,false,ss_,xx_);
     return k;
-    }   
+    }
   
 
 bool Number::isNum(char c)
@@ -93,17 +98,20 @@ char* Number::toString() const {
     //sn指实数部分包含的数字的位数加上小数点，xn同理,ss_,xx_分别是对实部与虚部的非负处理
     //s0与x0判断实部与虚部是否为小于1的小数，需要添加0
     char *k,*c,*f;
+    // 虚部为 0 时一律按实数输出（"0i" 整体为 0；也防御任何 isS_ 与 x_ 不一致的状态，
+    // 避免落入虚数分支后对 x_==0 输出 "+i" 之类的乱码）
+    const bool realOnly = isS_ || x_ == 0;
     // 超出 double 精确整数范围（2^53）时用科学计数法，避免 llround 溢出产生乱码
     if(std::fabs(s_) >= 9007199254740992.0 || std::fabs(x_) >= 9007199254740992.0){
         char buf[96];
-        if(isS_)std::snprintf(buf,sizeof(buf),"%.10g",s_);
+        if(realOnly)std::snprintf(buf,sizeof(buf),"%.10g",s_);
         else if(s_==0.0)std::snprintf(buf,sizeof(buf),"%.10gi",x_);
         else std::snprintf(buf,sizeof(buf),"%.10g%+.10gi",s_,x_);
         char* out=new char[std::strlen(buf)+1];
         std::strcpy(out,buf);
         return out;
     }
-    if(isS_){    //这是实数情况
+    if(realOnly){    //这是实数情况
         if(s_==0)
         {
             if(!isSD_){k=new char[2];k[0]='0';k[1]='\0';}
@@ -312,6 +320,11 @@ Number Number::Power(const Number& base, const Number& exp, int pos) {
     if(!exp.isInt()){
         throw Errors::EvalError("乘方指数必须是整数" , pos);
     }
+    // 超出 double 精确整数范围(2^53)时 static_cast<long long> 是未定义行为
+    // （如 2^26*2^27*10000 会被转成 LLONG_MIN，误报"暂不支持负指数"）
+    if(std::fabs(exp.real()) >= 9007199254740992.0){
+        throw Errors::EvalError("乘方指数过大" , pos);
+    }
     long long e = static_cast<long long>(exp.real());
     if(e < 0){
         throw Errors::EvalError("暂不支持负指数" , pos);
@@ -323,7 +336,12 @@ Number Number::Power(const Number& base, const Number& exp, int pos) {
         b = b * b;
         e >>= 1;
     }
-    if(std::fabs(result.s_) >= 9007199254740992.0){
+    // 溢出检查必须同时覆盖实部与虚部：纯虚数基数的奇次幂实部恒为 0，
+    // 只查 s_ 会漏检（如 (2i)^53）；并检查中间平方溢出产生的 inf/NaN，
+    // 否则 llround(NaN) 会让 toString 输出乱码
+    if(!std::isfinite(result.s_) || !std::isfinite(result.x_) ||
+       std::fabs(result.s_) >= 9007199254740992.0 ||
+       std::fabs(result.x_) >= 9007199254740992.0){
         throw Errors::EvalError("整数溢出", pos);
     }
     return result;
@@ -335,6 +353,11 @@ Number Number::Mod(const Number& a, const Number& b, int pos) {
     }
     if(b.isZero()){
         throw Errors::EvalError("取余除数为零" , pos);
+    }
+    // 超出 double 精确整数范围(2^53)时 static_cast<long long> 是未定义行为：
+    // 2^26*2^27*10000%3 会得到 -2 之类的错误结果而不是报错
+    if(std::fabs(a.real()) >= 9007199254740992.0 || std::fabs(b.real()) >= 9007199254740992.0){
+        throw Errors::EvalError("取余数值过大" , pos);
     }
     return Number::fromInt(static_cast<long long>(a.real()) % static_cast<long long>(b.real()));
 }

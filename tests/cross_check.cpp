@@ -42,16 +42,22 @@ int prec(char op){
 // 复刻 expr_tree.cpp 里的 Power / Mod（内部函数不对外，这里重写一份，逻辑一致）。
 Num::Number refPower(Num::Number base, const Num::Number& exp){
     if(!exp.isInt()) throw Errors::EvalError("乘方指数必须是整数" , 0);
+    if(std::fabs(exp.real()) >= 9007199254740992.0) throw Errors::EvalError("乘方指数过大" , 0);
     long long e = static_cast<long long>(exp.real());
     if(e < 0) throw Errors::EvalError("暂不支持负指数" , 0);
     Num::Number r = Num::Number::fromInt(1);
     while(e > 0){ if(e & 1) r = r * base; base = base * base; e >>= 1; }
-    if(std::fabs(r.real()) >= 9007199254740992.0) throw Errors::EvalError("整数溢出" , 0);
+    if(!std::isfinite(r.real()) || !std::isfinite(r.imag()) ||
+       std::fabs(r.real()) >= 9007199254740992.0 ||
+       std::fabs(r.imag()) >= 9007199254740992.0)
+        throw Errors::EvalError("整数溢出" , 0);
     return r;
 }
 Num::Number refMod(const Num::Number& a, const Num::Number& b){
     if(!a.isInt() || !b.isInt()) throw Errors::EvalError("取余只支持整数" , 0);
     if(b.isZero()) throw Errors::EvalError("取余除数为零" , 0);
+    if(std::fabs(a.real()) >= 9007199254740992.0 || std::fabs(b.real()) >= 9007199254740992.0)
+        throw Errors::EvalError("取余数值过大" , 0);
     return Num::Number::fromInt(static_cast<long long>(a.real()) % static_cast<long long>(b.real()));
 }
 Num::Number refApply(char op, const Num::Number& a, const Num::Number& b){

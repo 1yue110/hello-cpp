@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <cstring>
 #include <new>
 
 #ifdef _WIN32
@@ -76,7 +77,9 @@ namespace {
             char* rs = value.toString();
 
             const int nodes = tree.nodeCount();
-            const int cap = nodes * 400 + 12288;   // 四行序列文字 + 树
+            // 缓冲必须容纳结果字符串：大数模式 2^65536 的结果约 2 万位、2^100000 约 3 万位，
+            // 只按节点数估算会在"计算结果"行截断，树形图整个丢失（SVG 未闭合）
+            const int cap = nodes * 400 + 12288 + static_cast<int>(std::strlen(rs));
             char* svg = new (std::nothrow) char[cap];
             if(svg == nullptr){
                 delete[] rs;

@@ -159,63 +159,102 @@ void infixMinRec(const typename MyTree::ExprTree<T>::Node* n, Out& o) {
     else infixMinRec<T>(n->rchild, o);
 }
 
-// ---------- SVG：先布局（x = 叶子从左到右的序号，y = 深度），再画边、画节点 ----------
+// ---------- SVG：先布局，再画边、画节点 ----------
+// 布局算法：自底向上按"子树实际像素宽度"分配水平区间，子树占据 [left, left+wd)，
+// 叶子框宽按标签长度计算，父节点水平居中于两子节点中点。
+// 区间不变式：任何节点（框/圆）都不越出自己子树的区间 → 兄弟子树互不重叠、也不会越出画布。
+// 论证要点（调整 kGap 或最小框宽时需重验）：
+//   叶子框 = 区间宽度（框宽下限 56 → 圆心到区间边缘 ≥ 28）；
+//   二元节点圆心到区间边缘 ≥ 18（两子区间最小 56、间距 kGap=20 时 (56+20)/2-20=18）；
+//   一元负号链与子节点同列，最紧情形为链底 56px 叶子，圆心到区间边缘 = 8（仍 ≥ 0）。
 
+const int kGap = 20;   // 兄弟子树之间的水平间距（像素）
+
+// 叶子框宽（svgNodes 画框时用同一函数，保证布局与绘制一致）。
+// 注意：缓冲必须容得下最长的叶子标签（输入原子最长 255 字符），
+// 否则大数模式超长标签会"框按截断长度算、文字按全长画"，文字溢出框外。
 template<class T>
-void svgLayout(const typename MyTree::ExprTree<T>::Node* n, int depth,
-               int& nextLeaf, int& maxDepth, int* xs, int* ys) {
+int leafBoxW(const typename MyTree::ExprTree<T>::Node* n) {
+    char lab[512];
+    { Out l(lab, static_cast<int>(sizeof(lab))); appendLabel<T>(n, l); }
+    int w = static_cast<int>(std::strlen(lab)) * 9 + 16;   // 按标签长度定框宽
+    if (w < 56) w = 56;
+    return w;
+}
+
+// 第一遍：计算每个节点子树的宽度，存入 wd
+template<class T>
+int svgMeasure(const typename MyTree::ExprTree<T>::Node* n, int* wd) {
+    if (n == nullptr) return 0;
+    int w;
+    if (n->leaf) {
+        w = leafBoxW<T>(n);
+    } else {
+        const int wl = svgMeasure<T>(n->lchild, wd);
+        const int wr = svgMeasure<T>(n->rchild, wd);
+        w = wl + wr + ((wl > 0 && wr > 0) ? kGap : 0);
+    }
+    wd[n->index] = w;
+    return w;
+}
+
+// 第二遍：按区间分配位置。子树占据 [left, left+wd)；叶子中心=区间中点；
+// 父节点中心=两子节点中心的中点（一元负号与子节点同列）。
+template<class T>
+void svgPlace(const typename MyTree::ExprTree<T>::Node* n, int left, const int* wd,
+              int* xs, int* ys, int depth, int& maxDepth) {
     if (n == nullptr) return;
     if (depth > maxDepth) maxDepth = depth;
-
-    int x;
-    if (n->leaf) {
-        x = nextLeaf++;
-    } else if (isUnary<T>(n)) {
-        svgLayout<T>(n->rchild, depth + 1, nextLeaf, maxDepth, xs, ys);
-        x = xs[n->rchild->index];
-    } else {
-        svgLayout<T>(n->lchild, depth + 1, nextLeaf, maxDepth, xs, ys);
-        svgLayout<T>(n->rchild, depth + 1, nextLeaf, maxDepth, xs, ys);
-        x = (xs[n->lchild->index] + xs[n->rchild->index]) / 2;
-    }
-    xs[n->index] = x;
     ys[n->index] = depth;
+
+    if (n->leaf) {
+        xs[n->index] = left + wd[n->index] / 2;
+        return;
+    }
+    const int wl = (n->lchild != nullptr) ? wd[n->lchild->index] : 0;
+    const int wr = (n->rchild != nullptr) ? wd[n->rchild->index] : 0;
+    const int gap = (wl > 0 && wr > 0) ? kGap : 0;
+    svgPlace<T>(n->lchild, left, wd, xs, ys, depth + 1, maxDepth);
+    svgPlace<T>(n->rchild, left + wl + gap, wd, xs, ys, depth + 1, maxDepth);
+
+    if (n->lchild != nullptr && n->rchild != nullptr) {
+        xs[n->index] = (xs[n->lchild->index] + xs[n->rchild->index]) / 2;
+    } else {
+        xs[n->index] = xs[(n->lchild != nullptr ? n->lchild : n->rchild)->index];
+    }
 }
 
 template<class T>
 void svgEdges(const typename MyTree::ExprTree<T>::Node* n, const int* xs, const int* ys,
-              int unitX, int unitY, int margin, Out& o) {
+              int unitY, int margin, Out& o) {
     if (n == nullptr) return;
-    const int cx = xs[n->index] * unitX + margin;
+    const int cx = xs[n->index];
     const int cy = ys[n->index] * unitY + margin;
 
     const typename MyTree::ExprTree<T>::Node* kids[2] = { n->lchild, n->rchild };
     for (int k = 0; k < 2; ++k) {
         if (kids[k] != nullptr) {
-            const int cx2 = xs[kids[k]->index] * unitX + margin;
+            const int cx2 = xs[kids[k]->index];
             const int cy2 = ys[kids[k]->index] * unitY + margin;
             o.append("  <line x1=\""); o.appendInt(cx);
             o.append("\" y1=\"");      o.appendInt(cy);
             o.append("\" x2=\"");      o.appendInt(cx2);
             o.append("\" y2=\"");      o.appendInt(cy2);
             o.append("\" stroke=\"#9aa0a6\" stroke-width=\"2\"/>\n");
-            svgEdges<T>(kids[k], xs, ys, unitX, unitY, margin, o);
+            svgEdges<T>(kids[k], xs, ys, unitY, margin, o);
         }
     }
 }
 
 template<class T>
 void svgNodes(const typename MyTree::ExprTree<T>::Node* n, const int* xs, const int* ys,
-              int unitX, int unitY, int margin, Out& o) {
+              int unitY, int margin, Out& o) {
     if (n == nullptr) return;
-    const int cx = xs[n->index] * unitX + margin;
+    const int cx = xs[n->index];
     const int cy = ys[n->index] * unitY + margin;
 
     if (n->leaf) {
-        char lab[128];
-        { Out l(lab, static_cast<int>(sizeof(lab))); appendLabel<T>(n, l); }
-        int w = static_cast<int>(std::strlen(lab)) * 9 + 16;   // 按标签长度定框宽
-        if (w < 56) w = 56;
+        int w = leafBoxW<T>(n);
         o.append("  <rect x=\""); o.appendInt(cx - w / 2);
         o.append("\" y=\"");      o.appendInt(cy - 16);
         o.append("\" width=\"");  o.appendInt(w);
@@ -223,7 +262,7 @@ void svgNodes(const typename MyTree::ExprTree<T>::Node* n, const int* xs, const 
         o.append("  <text x=\""); o.appendInt(cx);
         o.append("\" y=\"");      o.appendInt(cy);
         o.append("\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1a237e\">");
-        o.append(lab);
+        appendLabel<T>(n, o);
         o.append("</text>\n");
     } else {
         o.append("  <circle cx=\""); o.appendInt(cx);
@@ -236,8 +275,8 @@ void svgNodes(const typename MyTree::ExprTree<T>::Node* n, const int* xs, const 
         o.append("</text>\n");
     }
 
-    svgNodes<T>(n->lchild, xs, ys, unitX, unitY, margin, o);
-    svgNodes<T>(n->rchild, xs, ys, unitX, unitY, margin, o);
+    svgNodes<T>(n->lchild, xs, ys, unitY, margin, o);
+    svgNodes<T>(n->rchild, xs, ys, unitY, margin, o);
 }
 
 } // namespace
@@ -257,17 +296,19 @@ void toSvgReport(const MyTree::ExprTree<T>& tree, const char* result,
     { Out i(infix, static_cast<int>(sizeof(infix)));   infixMinRec<T>(root, i); }
     { Out s(postfix, static_cast<int>(sizeof(postfix))); bool first = true; postRec<T>(root, s, first); }
 
-    // 树布局
+    // 树布局：先按子树宽度测量，再按区间分配像素坐标（xs 即画布 x 坐标）
     const int n = tree.nodeCount();
     int* xs = new int[n + 1];
     int* ys = new int[n + 1];
-    for (int i = 0; i <= n; ++i) { xs[i] = 0; ys[i] = 0; }
+    int* wd = new int[n + 1];
+    for (int i = 0; i <= n; ++i) { xs[i] = 0; ys[i] = 0; wd[i] = 0; }
 
-    int nextLeaf = 0, maxDepth = 0;
-    svgLayout<T>(root, 0, nextLeaf, maxDepth, xs, ys);
+    const int unitY = 84, margin = 40, pad = 30;
+    svgMeasure<T>(root, wd);
+    int maxDepth = 0;
+    svgPlace<T>(root, pad, wd, xs, ys, 0, maxDepth);
 
-    const int unitX = 84, unitY = 84, margin = 40, pad = 30;
-    const int treeW = (nextLeaf - 1) * unitX + 2 * (margin + pad);
+    const int treeW = wd[root->index] + 2 * pad;
     const int treeH = maxDepth * unitY + 2 * (margin + pad);
 
     const int headerH = 120;
@@ -308,14 +349,15 @@ void toSvgReport(const MyTree::ExprTree<T>& tree, const char* result,
     o.append("</text>\n");
 
     o.append("  <g transform=\"translate(0, "); o.appendInt(headerH); o.append(")\">\n");
-    svgEdges<T>(root, xs, ys, unitX, unitY, margin, o);
-    svgNodes<T>(root, xs, ys, unitX, unitY, margin, o);
+    svgEdges<T>(root, xs, ys, unitY, margin, o);
+    svgNodes<T>(root, xs, ys, unitY, margin, o);
     o.append("  </g>\n");
 
     o.append("</svg>\n");
 
     delete[] xs;
     delete[] ys;
+    delete[] wd;
 }
 
 } // namespace Render
